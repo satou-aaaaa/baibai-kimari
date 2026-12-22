@@ -62,6 +62,15 @@
     const wrong = pickN(R, [...new Set(pool)].filter((x) => x !== ans), nOpt(lv) - 1);
     return shuffle(R, [ans, ...wrong]);
   }
+  // 数の選び肢：正解より小さい選び肢の数を同じ割合で決める（正解がいつも大きさの真ん中にならない。cands は [字, 大きさ, 必ず入れるなら true]）
+  function chooseBal(R, lv, ans, cands) {
+    const n = nOpt(lv) - 1, seen = new Set([ans[1]]), c = [];
+    for (const x of cands) if (!seen.has(x[1])) { seen.add(x[1]); c.push(x); }
+    const lo = c.filter((x) => x[1] < ans[1]), hi = c.filter((x) => x[1] > ans[1]), mlo = lo.filter((x) => x[2]), mhi = hi.filter((x) => x[2]);
+    const a = Math.max(mlo.length, n - hi.length), b = Math.min(n - mhi.length, lo.length), s = a + ri(R, 0, Math.max(0, b - a));
+    const take = (arr, must, k) => [...must, ...pickN(R, arr.filter((x) => !x[2]), k - must.length)];
+    return shuffle(R, [ans[0], ...take(lo, mlo, s).map((x) => x[0]), ...take(hi, mhi, n - s).map((x) => x[0])]);
+  }
   const pick = (R, a) => a[ri(R, 0, a.length - 1)];
   const KINDS = [];
   const K = (id, lv, grp, media, name, look, key, why, src, make) => KINDS.push({ id, lv, grp, media, name, look, key, why, src, make });
@@ -80,7 +89,7 @@
   K("hiyo", 0, "naritachi", "naritachi", "契約の費用は半分ずつ", "契約にかかった費用の、買主の分を見ます。", "売買の契約にかかる費用は、特に決めていなければ、売主と買主が半分ずつ負います。",
     "売買契約に関する費用は、当事者双方が等しい割合で負担します（民法 第558条）。", ["m558"],
     (R, lv) => { const w = ri(R, 0, 3), c = pick(R, [2, 4, 6, 8, 10, 12]), h = ri(R, 0, 2), ans = `${c / 2}万円`,
-        o = choose(R, lv, ans, [`${c / 2}万円`, `${c}万円`, "0円", `${c * 2}万円`]);
+        o = chooseBal(R, lv, [ans, c / 2], [["0円", 0], [`${c / 4}万円`, c / 4], [`${c}万円`, c], [`${c * 3 / 2}万円`, c * 3 / 2], [`${c * 2}万円`, c * 2]]);
       return { q: `${WHO[w]}は土地を買う契約をした。${["契約書を作る", "契約書にはる印紙の", "土地を測る"][h]}費用が${c}万円かかった。だれが払うかは決めていない。${WHO[w]}（買主）が負うのは？`, opts: o, ans, v: `${c}.${h}.${w}:${o.join(".")}`, a: {} }; });
   K("tetsuke", 0, "tetsuke", "tetsuke", "手付で解除する", "やめたいのが買主か売主かを見ます。", "手付をわたした売買は、相手が始める前なら、買主は手付をあきらめ、売主は手付の倍額を差し出して解除できます。",
     "買主が手付を交付したときは、買主はその手付を放棄し、売主はその倍額を現実に提供して、契約の解除をすることができます（民法 第557条第1項）。", ["m557"],
@@ -157,7 +166,7 @@
   K("kaimo10", 2, "kaimodoshi", "kaimodoshi", "買戻しの期間は10年まで", "特約で決めた年数が10年をこえるかを見ます。", "家や土地の買戻しの期間は、10年をこえられません。もっと長く決めても10年になります。",
     "買戻しの期間は、十年を超えることができず、特約でこれより長い期間を定めたときは、その期間は十年となります（民法 第580条第1項）。", ["m580", "m579"],
     (R, lv) => { const w = ri(R, 0, 3), k = ri(R, 0, KM.length - 1), n = KM[k], ans = `契約から${Math.min(n, 10)}年まで`,
-        o = choose(R, lv, ans, [`契約から${Math.min(n, 10)}年まで`, `契約から${n}年まで`, "契約から10年まで", "契約から5年まで", "契約から20年まで", "いつまでも買い戻せる"]);
+        o = chooseBal(R, lv, [ans, Math.min(n, 10)], [1, 2, 3, 5, 7, 8, 10, 12, 15, 20, 30].map((y) => [`契約から${y}年まで`, y, y === n]));
       return { q: `${WHO[w]}は土地を売る契約と同時に、買戻しの特約をした。買い戻せる期間は${n}年と決めた。${WHO[w]}が買い戻せるのは？`, opts: o, ans, v: `${k}.${w}:${o.join(".")}`, a: {} }; });
   K("kaimo5", 2, "kaimodoshi", "kaimodoshi", "期間を決めない買戻しは5年", "買戻しの期間を決めたかを見ます。", "買戻しの期間を決めなかったときは、契約から5年以内に買い戻さなければなりません。",
     "買戻しについて期間を定めなかったときは、五年以内に買戻しをしなければなりません（民法 第580条第3項）。", ["m580", "m579"],
