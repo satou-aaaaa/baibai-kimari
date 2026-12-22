@@ -115,6 +115,19 @@ function resolve(P) {
     const old = kinds("2026-12-09").join() + ";" + kinds("2026-11-17").join();
     check("上級は2026-12-10から前の日の上級と同じ種類を出さない・12/9までの日の上級は元のまま", same.length === 0 && old === "encho,tokuyaku,juryo;tokuyaku,encho,yoyaku", `${same.length}日・${old}`);
   }
+  { // 2026-12-22 数の選び肢で、正解が大きさの真ん中ばかりだった（費用は3択65%・買戻し10年は4択84%）→ 正解より小さい選び肢の数を同じ割合にした
+    const num = (o) => { const m = String(o).match(/-?\d+(?:\.\d+)?/g); return m && m.length === 1 ? parseFloat(m[0]) : NaN; }, bad = [];
+    for (const k of ["hiyo", "kaimo10"]) {
+      let n = 0, mid = 0, lo = 0, hi = 0, w = 0;
+      for (let i = 0; i < 400; i++) {
+        const P = G.make(`${k}|bal${i}`), v = P.opts.map(num), a = num(P.ans);
+        if (v.some(Number.isNaN) || new Set(v).size !== v.length) { bad.push(`${k} 数でない・同じ数がある`); break; }
+        const r = [...v].sort((x, y) => x - y).indexOf(a); w = v.length; n++; if (r === 0) lo++; else if (r === v.length - 1) hi++; else mid++;
+      }
+      if (mid / n - (w - 2) / w > 0.2 || lo / n < 0.1 || hi / n < 0.05) bad.push(`${k} ${w}択 真ん中${mid}/${n}・いちばん小さい${lo}・いちばん大きい${hi}`);
+    }
+    check("数の選び肢（費用・買戻し10年）で、正解が大きさの真ん中ばかりにならない（でたらめ＋20ポイント以下・いちばん小さい・大きいも出る）", bad.length === 0, bad.join("；"));
+  }
   const P0 = G.make(G.dailyTags("2026-11-17")[0]);
   check("第1回（2026-11-17）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
 }
